@@ -1,6 +1,7 @@
 package com.expenseos.mapper;
 
 import com.expenseos.dto.request.auth.RegisterRequest;
+import com.expenseos.dto.request.group.CreateGroupMemberRequest;
 import com.expenseos.dto.response.auth.RegisterResponse;
 import com.expenseos.entity.AppUser;
 import com.expenseos.enums.RegistrationStatus;

@@ -2,6 +2,7 @@ package com.expenseos.repository;
 
 import com.expenseos.entity.ContextMember;
 import com.expenseos.entity.ContextMemberId;
+import com.expenseos.enums.MembershipStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -40,4 +41,25 @@ public interface ContextMemberRepository
             String userId
     );
 
+    List<ContextMember> findByUser_UserIdAndMembershipStatus(
+            String userId,
+            MembershipStatus membershipStatus
+    );
+
+    boolean existsByContext_ContextIdAndUser_UserIdAndMembershipStatus(
+            String contextId,
+            String userId,
+            MembershipStatus membershipStatus
+    );
+
+    long countByContext_ContextIdAndMembershipStatus(
+            String contextId,
+            MembershipStatus membershipStatus
+    );
+
+    List<ContextMember> findByContext_ContextIdAndMembershipStatusOrderByJoinedAtAsc(
+            String contextId,
+            MembershipStatus membershipStatus
+    );
+    
 }
