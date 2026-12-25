@@ -7,6 +7,7 @@ import com.expenseos.dto.response.auth.LoginResponse;
 import com.expenseos.dto.response.auth.LoginUserResponse;
 import com.expenseos.dto.response.auth.RegisterResponse;
 import com.expenseos.entity.AppUser;
+import com.expenseos.enums.RegistrationStatus;
 import com.expenseos.exception.auth.UserAlreadyExistsException;
 import com.expenseos.mapper.UserMapper;
 import com.expenseos.repository.AppUserRepository;
@@ -45,40 +46,94 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Override
     public RegisterResponse register(RegisterRequest request) {
 
-        log.info("Registration request received for mobile number: {}", request.getMobileNumber());
+        log.info(
+                "Registration request received for mobile number: {}",
+                request.getMobileNumber()
+        );
 
-        if (appUserRepository.existsByMobileNumber(request.getMobileNumber())) {
+        /*
+         * Check if user already exists with this mobile number.
+         */
+        AppUser existingUser = appUserRepository
+                .findByMobileNumber(request.getMobileNumber())
+                .orElse(null);
 
-            throw new UserAlreadyExistsException(
-                    "Mobile number is already registered."
-            );
-
-        }
-
-        if (request.getEmail() != null &&
-                !request.getEmail().isBlank() &&
-                appUserRepository.existsByEmail(request.getEmail())) {
+        /*
+         * Email must always be unique.
+         */
+        if (request.getEmail() != null
+                && !request.getEmail().isBlank()
+                && appUserRepository.existsByEmail(request.getEmail())) {
 
             throw new UserAlreadyExistsException(
                     "Email is already registered."
             );
-
         }
 
-        String encodedPassword =
-                passwordEncoder.encode(request.getPassword());
+        /*
+         * CASE 1
+         * Brand new user.
+         */
+        if (existingUser == null) {
 
-        AppUser appUser =
-                userMapper.toEntity(request, encodedPassword);
+            String encodedPassword =
+                    passwordEncoder.encode(request.getPassword());
 
-        AppUser savedUser =
-                appUserRepository.save(appUser);
+            AppUser appUser =
+                    userMapper.toEntity(
+                            request,
+                            encodedPassword
+                    );
 
-        log.info("User registered successfully. User Id : {}",
-                savedUser.getUserId());
+            AppUser savedUser =
+                    appUserRepository.save(appUser);
 
-        return userMapper.toRegisterResponse(savedUser);
+            log.info(
+                    "New user registered successfully. User Id : {}",
+                    savedUser.getUserId()
+            );
 
+            return userMapper.toRegisterResponse(savedUser);
+        }
+
+        /*
+         * CASE 2
+         * Virtual user -> Complete registration.
+         */
+        if (existingUser.getRegistrationStatus() == RegistrationStatus.PENDING) {
+
+            existingUser.setDisplayName(request.getDisplayName());
+
+            existingUser.setEmail(request.getEmail());
+
+            existingUser.setPasswordHash(
+                    passwordEncoder.encode(request.getPassword())
+            );
+
+            existingUser.setRegistrationStatus(
+                    RegistrationStatus.REGISTERED
+            );
+
+            existingUser.setUpdatedAt(LocalDateTime.now());
+
+            AppUser savedUser =
+                    appUserRepository.save(existingUser);
+
+            log.info(
+                    "Virtual user completed registration. User Id : {}",
+                    savedUser.getUserId()
+            );
+
+            return userMapper.toRegisterResponse(savedUser);
+        }
+
+        /*
+         * CASE 3
+         * Already registered.
+         */
+        throw new UserAlreadyExistsException(
+                "Mobile number is already registered."
+        );
     }
 
     @Override
