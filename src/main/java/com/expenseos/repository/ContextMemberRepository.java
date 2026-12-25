@@ -1,0 +1,43 @@
+package com.expenseos.repository;
+
+import com.expenseos.entity.ContextMember;
+import com.expenseos.entity.ContextMemberId;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface ContextMemberRepository
+        extends JpaRepository<ContextMember, ContextMemberId> {
+
+    /**
+     * Find all members of a context.
+     */
+    List<ContextMember> findByContext_ContextId(
+            String contextId
+    );
+
+    /**
+     * Find all contexts joined by a user.
+     */
+    List<ContextMember> findByUser_UserId(
+            String userId
+    );
+
+    /**
+     * Find a specific member of a context.
+     */
+    Optional<ContextMember> findByContext_ContextIdAndUser_UserId(
+            String contextId,
+            String userId
+    );
+
+    /**
+     * Check whether the user belongs to the context.
+     */
+    boolean existsByContext_ContextIdAndUser_UserId(
+            String contextId,
+            String userId
+    );
+
+}
