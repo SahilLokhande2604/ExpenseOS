@@ -3,7 +3,10 @@ package com.expenseos.entity;
 import com.expenseos.enums.ContextStatus;
 import com.expenseos.enums.ContextType;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
@@ -11,6 +14,9 @@ import java.time.LocalDateTime;
 @Entity
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "financial_context")
 public class FinancialContext {
 

@@ -1,10 +1,12 @@
 package com.expenseos.dto.response.group;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class GroupResponse {
 
     private String contextId;

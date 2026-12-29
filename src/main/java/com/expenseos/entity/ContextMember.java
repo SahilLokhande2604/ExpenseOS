@@ -3,8 +3,7 @@ package com.expenseos.entity;
 import com.expenseos.enums.ContextMemberRole;
 import com.expenseos.enums.MembershipStatus;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
@@ -12,6 +11,9 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Table(name = "context_member")
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ContextMember {
 
     @EmbeddedId

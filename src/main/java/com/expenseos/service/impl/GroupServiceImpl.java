@@ -2,14 +2,21 @@ package com.expenseos.service.impl;
 
 import com.expenseos.dto.request.group.CreateGroupMemberRequest;
 import com.expenseos.dto.request.group.CreateGroupRequest;
+import com.expenseos.dto.response.group.GroupDetailResponse;
+import com.expenseos.dto.response.group.GroupMemberResponse;
 import com.expenseos.dto.response.group.GroupResponse;
+import com.expenseos.dto.response.group.GroupSummaryResponse;
 import com.expenseos.entity.AppUser;
 import com.expenseos.entity.ContextMember;
 import com.expenseos.entity.Currency;
 import com.expenseos.entity.FinancialContext;
+import com.expenseos.enums.MembershipStatus;
 import com.expenseos.exception.ResourceNotFoundException;
+import com.expenseos.exception.custom.UserNotFoundException;
 import com.expenseos.mapper.ContextMemberMapper;
 import com.expenseos.mapper.FinancialContextMapper;
+import com.expenseos.mapper.UserMapper;
+import com.expenseos.repository.AppUserRepository;
 import com.expenseos.repository.ContextMemberRepository;
 import com.expenseos.repository.CurrencyRepository;
 import com.expenseos.repository.FinancialContextRepository;
@@ -45,6 +52,10 @@ public class GroupServiceImpl implements GroupService {
     private final GroupValidator groupValidator;
 
     private final CurrencyRepository currencyRepository;
+
+    private final AppUserRepository appUserRepository;
+
+    private final UserMapper userMapper;
 
     @Override
     public GroupResponse createGroup(CreateGroupRequest request) {
@@ -128,6 +139,157 @@ public class GroupServiceImpl implements GroupService {
         );
 
         return financialContextMapper.toResponse(context);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GroupSummaryResponse> getMyGroups() {
+
+        String currentUserId = SecurityUtils.getCurrentUserId();
+
+        log.info(
+                "Fetching groups for user '{}'",
+                currentUserId
+        );
+
+        List<ContextMember> memberships =
+                contextMemberRepository.findByUser_UserIdAndMembershipStatus(
+                        currentUserId,
+                        MembershipStatus.ACTIVE
+                );
+
+        return memberships.stream()
+                .map(ContextMember::getContext)
+                .map(financialContextMapper::toGroupSummaryResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GroupDetailResponse getGroup(String contextId) {
+
+        String currentUserId = SecurityUtils.getCurrentUserId();
+
+        log.info(
+                "Fetching group '{}' for user '{}'",
+                contextId,
+                currentUserId
+        );
+
+        FinancialContext context =
+                groupValidator.validateGroupExists(contextId);
+
+        groupValidator.validateActiveMembership(
+                contextId,
+                currentUserId
+        );
+
+        long memberCount =
+                contextMemberRepository.countByContext_ContextIdAndMembershipStatus(
+                        contextId,
+                        MembershipStatus.ACTIVE
+                );
+
+        return financialContextMapper.toGroupDetailResponse(
+                context,
+                memberCount
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GroupMemberResponse> getGroupMembers(
+            String contextId
+    ) {
+
+        String currentUserId =
+                SecurityUtils.getCurrentUserId();
+
+        log.info(
+                "Fetching members for group '{}' by user '{}'",
+                contextId,
+                currentUserId
+        );
+
+        groupValidator.validateGroupExists(contextId);
+
+        groupValidator.validateActiveMembership(
+                contextId,
+                currentUserId
+        );
+
+        return contextMemberRepository
+                .findByContext_ContextIdAndMembershipStatusOrderByJoinedAtAsc(
+                        contextId,
+                        MembershipStatus.ACTIVE
+                )
+                .stream()
+                .map(financialContextMapper::toGroupMemberResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public GroupMemberResponse addGroupMember(
+            String contextId,
+            CreateGroupMemberRequest request
+    ) {
+
+        String currentUserId =
+                SecurityUtils.getCurrentUserId();
+
+        log.info(
+                "Adding member '{}' into group '{}'",
+                request.getMobileNumber(),
+                contextId
+        );
+
+        FinancialContext context =
+                groupValidator.validateGroupExists(
+                        contextId
+                );
+
+        groupValidator.validateActiveMembership(
+                contextId,
+                currentUserId
+        );
+
+        groupValidator.validateAdminAccess(
+                contextId,
+                currentUserId
+        );
+
+        AppUser user =
+                userResolverService.resolveUser(
+                        request.getMobileNumber()
+                );
+
+        groupValidator.validateUserNotAlreadyMember(
+                contextId,
+                user.getUserId()
+        );
+
+        AppUser currentUser = appUserRepository
+                .findByUserId(currentUserId)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "User not found."
+                        ));
+
+        ContextMember member =
+                contextMemberMapper.toEntity(
+                        context,
+                        user,
+                        currentUser,
+                        request
+                );
+
+        ContextMember savedMember =
+                contextMemberRepository.save(member);
+
+        return financialContextMapper
+                .toGroupMemberResponse(savedMember);
+
     }
 
 }

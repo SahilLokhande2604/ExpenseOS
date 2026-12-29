@@ -1,11 +1,13 @@
 package com.expenseos.mapper;
 
+import com.expenseos.dto.request.group.CreateGroupMemberRequest;
 import com.expenseos.entity.AppUser;
 import com.expenseos.entity.ContextMember;
 import com.expenseos.entity.ContextMemberId;
 import com.expenseos.entity.FinancialContext;
 import com.expenseos.enums.ContextMemberRole;
 import com.expenseos.enums.MembershipStatus;
+import com.expenseos.security.SecurityUtils;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -69,6 +71,27 @@ public class ContextMemberMapper {
         contextMember.setJoinedAt(LocalDateTime.now());
 
         return contextMember;
+    }
+
+    public ContextMember toEntity(
+            FinancialContext context,
+            AppUser user,
+            AppUser addedBy,
+            CreateGroupMemberRequest request
+    ) {
+
+        return ContextMember.builder()
+                .context(context)
+                .user(user)
+                .aliasName(request.getAliasName())
+                .membershipStatus(
+                        MembershipStatus.ACTIVE
+                )
+                .role(ContextMemberRole.MEMBER)
+                .joinedAt(LocalDateTime.now())
+                .addedBy(addedBy)
+                .build();
+
     }
 
 }
