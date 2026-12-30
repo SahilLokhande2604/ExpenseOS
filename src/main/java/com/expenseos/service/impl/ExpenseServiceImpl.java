@@ -37,6 +37,8 @@ public class ExpenseServiceImpl implements ExpenseService {
     private final CategoryResolverService categoryResolverService;
     private final ContextMemberService contextMemberService;
 
+    private final LedgerService ledgerService;
+    
     @Override
     public ExpenseResponse createExpense(CreateExpenseRequest request) {
 
@@ -70,6 +72,11 @@ public class ExpenseServiceImpl implements ExpenseService {
                         request.getShares(),
                         context.getContextId()
                 );
+
+        ledgerService.createExpenseLedgerEntries(
+                expense,
+                expenseShares
+        );
 
         Map<String, String> aliasNames =
                 contextMemberService.getAliasNames(
