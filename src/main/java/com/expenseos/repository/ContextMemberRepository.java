@@ -19,6 +19,14 @@ public interface ContextMemberRepository
     );
 
     /**
+     * Find all ACTIVE members of a context.
+     */
+    List<ContextMember> findByContext_ContextIdAndMembershipStatus(
+            String contextId,
+            MembershipStatus membershipStatus
+    );
+
+    /**
      * Find all contexts joined by a user.
      */
     List<ContextMember> findByUser_UserId(
@@ -61,5 +69,5 @@ public interface ContextMemberRepository
             String contextId,
             MembershipStatus membershipStatus
     );
-    
+
 }
