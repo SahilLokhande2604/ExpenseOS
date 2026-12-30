@@ -38,7 +38,9 @@ public class ExpenseServiceImpl implements ExpenseService {
     private final ContextMemberService contextMemberService;
 
     private final LedgerService ledgerService;
-    
+
+    private final NetBalanceService netBalanceService;
+
     @Override
     public ExpenseResponse createExpense(CreateExpenseRequest request) {
 
@@ -73,9 +75,14 @@ public class ExpenseServiceImpl implements ExpenseService {
                         context.getContextId()
                 );
 
-        ledgerService.createExpenseLedgerEntries(
-                expense,
-                expenseShares
+        List<LedgerEntry> ledgerEntries =
+                ledgerService.createExpenseLedgerEntries(
+                        expense,
+                        expenseShares
+                );
+
+        netBalanceService.updateBalances(
+                ledgerEntries
         );
 
         Map<String, String> aliasNames =
