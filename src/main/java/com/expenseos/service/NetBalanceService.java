@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface NetBalanceService {
 
-    void updateBalances(
+    void applyLedgerEntries(
             List<LedgerEntry> ledgerEntries
     );
 

@@ -15,4 +15,7 @@ public interface LedgerEntryMapper {
             BigDecimal amount
     );
 
+    LedgerEntry toReverseLedgerEntry(
+            LedgerEntry original);
+
 }

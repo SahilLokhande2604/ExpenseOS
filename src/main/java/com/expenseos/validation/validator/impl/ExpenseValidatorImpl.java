@@ -2,14 +2,12 @@ package com.expenseos.validation.validator.impl;
 
 import com.expenseos.dto.request.expense.CreateExpenseRequest;
 import com.expenseos.dto.request.expense.ExpenseShareRequest;
-import com.expenseos.entity.AppUser;
-import com.expenseos.entity.Category;
-import com.expenseos.entity.FinancialContext;
+import com.expenseos.dto.request.expense.UpdateExpenseRequest;
+import com.expenseos.entity.*;
+import com.expenseos.enums.ExpenseStatus;
+import com.expenseos.enums.MembershipStatus;
 import com.expenseos.exception.context.ContextAccessDeniedException;
-import com.expenseos.exception.expense.DuplicateExpenseParticipantException;
-import com.expenseos.exception.expense.ExpenseParticipantNotInContextException;
-import com.expenseos.exception.expense.InvalidExpensePayerException;
-import com.expenseos.exception.expense.InvalidExpenseShareException;
+import com.expenseos.exception.expense.*;
 import com.expenseos.service.ContextMemberService;
 import com.expenseos.validation.validator.ExpenseValidator;
 import lombok.RequiredArgsConstructor;
@@ -27,28 +25,22 @@ public class ExpenseValidatorImpl implements ExpenseValidator {
     private final ContextMemberService contextMemberService;
 
     @Override
-    public void validateCreate(CreateExpenseRequest request,
-                               FinancialContext context,
-                               AppUser currentUser,
-                               AppUser payer,
-                               Category category) {
+    public void validateCreate(
+            CreateExpenseRequest request,
+            FinancialContext context,
+            AppUser currentUser,
+            AppUser payer,
+            Category category) {
 
         Set<String> activeMemberIds =
                 contextMemberService.getActiveMemberIds(
                         context.getContextId()
                 );
 
-        validateCurrentUser(
+        validateActiveMember(
                 currentUser.getUserId(),
                 activeMemberIds
         );
-
-        validatePayer(
-                payer.getUserId(),
-                activeMemberIds
-        );
-
-        validateCategory(category);
 
         validateDuplicateParticipants(
                 request.getShares()
@@ -59,19 +51,19 @@ public class ExpenseValidatorImpl implements ExpenseValidator {
                 activeMemberIds
         );
 
+        validatePayer(
+                payer.getUserId(),
+                activeMemberIds
+        );
+
+        validateCategory(
+                category
+        );
+
         validateShareAmount(
                 request.getTotalAmount(),
                 request.getShares()
         );
-    }
-
-    private void validateCurrentUser(
-            String currentUserId,
-            Set<String> activeMemberIds) {
-
-        if (!activeMemberIds.contains(currentUserId)) {
-            throw new ContextAccessDeniedException();
-        }
     }
 
     private void validatePayer(
@@ -128,6 +120,61 @@ public class ExpenseValidatorImpl implements ExpenseValidator {
         if (totalShare.compareTo(totalAmount) != 0) {
             throw new InvalidExpenseShareException();
         }
+    }
+
+    private void validateActiveMember(
+            String userId,
+            Set<String> activeMemberIds) {
+
+        if (!activeMemberIds.contains(userId)) {
+            throw new ContextAccessDeniedException();
+        }
+    }
+
+    @Override
+    public void validateGroupAccess(
+            FinancialContext context,
+            AppUser currentUser) {
+
+        Set<String> activeMemberIds =
+                contextMemberService.getActiveMemberIds(
+                        context.getContextId()
+                );
+
+        validateActiveMember(
+                currentUser.getUserId(),
+                activeMemberIds
+        );
+    }
+
+    @Override
+    public void validateUpdate(
+            Expense expense,
+            UpdateExpenseRequest request,
+            FinancialContext context,
+            AppUser currentUser,
+            AppUser payer,
+            Category category) {
+
+        if (expense.getExpenseStatus() != ExpenseStatus.ACTIVE) {
+            throw new ExpenseNotFoundException("Expense is not active and cannot be updated.");
+        }
+
+        validateCreate(
+                CreateExpenseRequest.builder()
+                        .categoryId(request.getCategoryId())
+                        .title(request.getTitle())
+                        .description(request.getDescription())
+                        .totalAmount(request.getTotalAmount())
+                        .paidByUserId(request.getPaidByUserId())
+                        .expenseDate(request.getExpenseDate())
+                        .shares(request.getShares())
+                        .build(),
+                context,
+                currentUser,
+                payer,
+                category
+        );
     }
 
 }

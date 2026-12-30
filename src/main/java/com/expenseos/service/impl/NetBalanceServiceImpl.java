@@ -25,7 +25,7 @@ public class NetBalanceServiceImpl
     private final NetBalanceRepository netBalanceRepository;
 
     @Override
-    public void updateBalances(
+    public void applyLedgerEntries(
             List<LedgerEntry> ledgerEntries) {
 
         if (ledgerEntries == null || ledgerEntries.isEmpty()) {
@@ -110,12 +110,8 @@ public class NetBalanceServiceImpl
             LocalDateTime now) {
 
         return NetBalance.builder()
-                .netBalanceId(
-                        UUID.randomUUID().toString()
-                )
-                .context(
-                        ledgerEntry.getContext()
-                )
+                .netBalanceId(UUID.randomUUID().toString())
+                .context(ledgerEntry.getContext())
                 .user(user)
                 .balance(BigDecimal.ZERO)
                 .updatedAt(now)
@@ -135,8 +131,7 @@ public class NetBalanceServiceImpl
                         .anyMatch(entry ->
                                 !contextId.equals(
                                         entry.getContext().getContextId()
-                                )
-                        );
+                                ));
 
         if (multipleContexts) {
             throw new InvalidLedgerContextException();

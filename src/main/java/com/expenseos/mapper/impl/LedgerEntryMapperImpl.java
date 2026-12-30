@@ -3,6 +3,8 @@ package com.expenseos.mapper.impl;
 import com.expenseos.entity.AppUser;
 import com.expenseos.entity.Expense;
 import com.expenseos.entity.LedgerEntry;
+import com.expenseos.enums.LedgerEntryStatus;
+import com.expenseos.enums.LedgerEntryType;
 import com.expenseos.enums.ReferenceType;
 import com.expenseos.mapper.LedgerEntryMapper;
 import org.springframework.stereotype.Component;
@@ -22,40 +24,37 @@ public class LedgerEntryMapperImpl
             AppUser toUser,
             BigDecimal amount) {
 
-        LedgerEntry ledgerEntry = new LedgerEntry();
+        return LedgerEntry.builder()
+                .ledgerEntryId(UUID.randomUUID().toString())
+                .referenceType(ReferenceType.EXPENSE)
+                .referenceId(expense.getExpenseId())
+                .entryType(LedgerEntryType.ORIGINAL)
+                .entryStatus(LedgerEntryStatus.ACTIVE)
+                .reversedLedgerEntry(null)
+                .context(expense.getContext())
+                .fromUser(fromUser)
+                .toUser(toUser)
+                .amount(amount)
+                .createdAt(LocalDateTime.now())
+                .build();
+    }
 
-        ledgerEntry.setLedgerEntryId(
-                UUID.randomUUID().toString()
-        );
+    @Override
+    public LedgerEntry toReverseLedgerEntry(
+            LedgerEntry original) {
 
-        ledgerEntry.setReferenceType(
-                ReferenceType.EXPENSE
-        );
-
-        ledgerEntry.setReferenceId(
-                expense.getExpenseId()
-        );
-
-        ledgerEntry.setContext(
-                expense.getContext()
-        );
-
-        ledgerEntry.setFromUser(
-                fromUser
-        );
-
-        ledgerEntry.setToUser(
-                toUser
-        );
-
-        ledgerEntry.setAmount(
-                amount
-        );
-
-        ledgerEntry.setCreatedAt(
-                LocalDateTime.now()
-        );
-
-        return ledgerEntry;
+        return LedgerEntry.builder()
+                .ledgerEntryId(UUID.randomUUID().toString())
+                .referenceType(original.getReferenceType())
+                .referenceId(original.getReferenceId())
+                .entryType(LedgerEntryType.REVERSAL)
+                .entryStatus(LedgerEntryStatus.ACTIVE)
+                .reversedLedgerEntry(original)
+                .context(original.getContext())
+                .fromUser(original.getToUser())
+                .toUser(original.getFromUser())
+                .amount(original.getAmount())
+                .createdAt(LocalDateTime.now())
+                .build();
     }
 }

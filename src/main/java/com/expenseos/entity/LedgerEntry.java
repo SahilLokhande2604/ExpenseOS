@@ -1,9 +1,10 @@
 package com.expenseos.entity;
 
+import com.expenseos.enums.LedgerEntryStatus;
+import com.expenseos.enums.LedgerEntryType;
 import com.expenseos.enums.ReferenceType;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -12,6 +13,9 @@ import java.time.LocalDateTime;
 @Table(name = "ledger_entry")
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class LedgerEntry {
 
     @Id
@@ -24,6 +28,14 @@ public class LedgerEntry {
 
     @Column(name = "reference_id", nullable = false)
     private String referenceId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "entry_type", nullable = false)
+    private LedgerEntryType entryType;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reversed_ledger_entry_id")
+    private LedgerEntry reversedLedgerEntry;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "context_id", nullable = false)
@@ -42,5 +54,12 @@ public class LedgerEntry {
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(
+            name = "entry_status",
+            nullable = false
+    )
+    private LedgerEntryStatus entryStatus;
 
 }

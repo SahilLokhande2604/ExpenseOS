@@ -6,4 +6,7 @@ public interface ExpenseResolverService {
 
     Expense getExpense(String expenseId);
 
+    Expense getActiveExpense(
+            String expenseId);
+
 }
