@@ -1,0 +1,57 @@
+package com.expenseos.service.impl;
+
+import com.expenseos.entity.AppUser;
+import com.expenseos.entity.Expense;
+import com.expenseos.entity.ExpenseShare;
+import com.expenseos.entity.LedgerEntry;
+import com.expenseos.mapper.LedgerEntryMapper;
+import com.expenseos.repository.LedgerEntryRepository;
+import com.expenseos.service.LedgerService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class LedgerServiceImpl
+        implements LedgerService {
+
+    private final LedgerEntryRepository ledgerEntryRepository;
+    private final LedgerEntryMapper ledgerEntryMapper;
+
+    @Override
+    public List<LedgerEntry> createExpenseLedgerEntries(
+            Expense expense,
+            List<ExpenseShare> shares) {
+
+        AppUser payer = expense.getPaidBy();
+
+        List<LedgerEntry> ledgerEntries = new ArrayList<>();
+
+        for (ExpenseShare share : shares) {
+
+            AppUser participant = share.getUser();
+
+            if (participant.getUserId().equals(payer.getUserId())) {
+                continue;
+            }
+
+            ledgerEntries.add(
+                    ledgerEntryMapper.toExpenseLedgerEntry(
+                            expense,
+                            participant,
+                            payer,
+                            share.getOwedAmount()
+                    )
+            );
+        }
+
+        return ledgerEntryRepository.saveAll(
+                ledgerEntries
+        );
+    }
+}
