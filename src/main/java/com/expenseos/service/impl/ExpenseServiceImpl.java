@@ -442,4 +442,73 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         expenseShareRepository.saveAll(shares);
     }
+
+    @Override
+    @Transactional
+    public void deleteExpense(
+            String expenseId) {
+
+        AppUser currentUser =
+                getCurrentUser();
+
+        Expense expense =
+                expenseResolverService.getActiveExpense(
+                        expenseId
+                );
+
+        expenseValidator.validateDelete(
+                expense,
+                expense.getContext(),
+                currentUser
+        );
+
+        List<LedgerEntry> reversalEntries =
+                ledgerService.reverseExpenseLedgerEntries(
+                        expenseId
+                );
+
+        netBalanceService.applyLedgerEntries(
+                reversalEntries
+        );
+
+        markSharesDeleted(
+                expense
+        );
+
+        markExpenseDeleted(
+                expense
+        );
+    }
+
+    private void markExpenseDeleted(
+            Expense expense) {
+
+        expense.setExpenseStatus(
+                ExpenseStatus.DELETED
+        );
+
+        expense.setUpdatedAt(
+                LocalDateTime.now()
+        );
+
+        expenseRepository.save(expense);
+    }
+
+    private void markSharesDeleted(
+            Expense expense) {
+
+        List<ExpenseShare> shares =
+                expenseShareRepository
+                        .findByExpenseAndShareStatus(
+                                expense,
+                                ExpenseShareStatus.ACTIVE
+                        );
+
+        shares.forEach(share ->
+                share.setShareStatus(
+                        ExpenseShareStatus.DELETED
+                ));
+
+        expenseShareRepository.saveAll(shares);
+    }
 }

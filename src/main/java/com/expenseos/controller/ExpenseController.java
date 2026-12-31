@@ -90,4 +90,18 @@ public class ExpenseController {
         );
     }
 
+    @DeleteMapping("/{expenseId}")
+    public ResponseEntity<ApiResponse<Void>> deleteExpense(
+            @PathVariable String expenseId) {
+
+        expenseService.deleteExpense(expenseId);
+
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .success(true)
+                        .message("Expense deleted successfully.")
+                        .build()
+        );
+    }
+
 }

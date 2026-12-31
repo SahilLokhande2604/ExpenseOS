@@ -24,5 +24,4 @@ public interface ExpenseShareRepository
 
     List<ExpenseShare> findByExpense(
             Expense expense);
-
 }

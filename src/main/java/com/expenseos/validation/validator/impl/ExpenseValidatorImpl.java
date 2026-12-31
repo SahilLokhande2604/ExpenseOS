@@ -6,6 +6,7 @@ import com.expenseos.dto.request.expense.UpdateExpenseRequest;
 import com.expenseos.entity.*;
 import com.expenseos.enums.ExpenseStatus;
 import com.expenseos.enums.MembershipStatus;
+import com.expenseos.exception.BadRequestException;
 import com.expenseos.exception.context.ContextAccessDeniedException;
 import com.expenseos.exception.expense.*;
 import com.expenseos.service.ContextMemberService;
@@ -174,6 +175,29 @@ public class ExpenseValidatorImpl implements ExpenseValidator {
                 currentUser,
                 payer,
                 category
+        );
+    }
+
+    @Override
+    public void validateDelete(
+            Expense expense,
+            FinancialContext context,
+            AppUser currentUser) {
+
+        if (expense.getExpenseStatus() != ExpenseStatus.ACTIVE) {
+            throw new BadRequestException(
+                    "Expense is already deleted."
+            );
+        }
+
+        Set<String> activeMemberIds =
+                contextMemberService.getActiveMemberIds(
+                        context.getContextId()
+                );
+
+        validateActiveMember(
+                currentUser.getUserId(),
+                activeMemberIds
         );
     }
 

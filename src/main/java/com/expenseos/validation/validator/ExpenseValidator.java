@@ -25,4 +25,9 @@ public interface ExpenseValidator {
             AppUser currentUser,
             AppUser payer,
             Category category);
+
+    void validateDelete(
+            Expense expense,
+            FinancialContext context,
+            AppUser currentUser);
 }
