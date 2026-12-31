@@ -1,5 +1,6 @@
 package com.expenseos.entity;
 
+import com.expenseos.enums.ExpenseStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -51,6 +52,16 @@ public class Expense {
 
     @Column(name = "created_at", nullable =false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(
+            name = "expense_status",
+            nullable = false
+    )
+    private ExpenseStatus expenseStatus;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 
     @Builder.Default
     @OneToMany(

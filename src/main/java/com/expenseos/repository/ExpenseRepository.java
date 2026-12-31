@@ -1,6 +1,8 @@
 package com.expenseos.repository;
 
 import com.expenseos.entity.Expense;
+import com.expenseos.entity.FinancialContext;
+import com.expenseos.enums.ExpenseStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -9,12 +11,12 @@ import java.util.Optional;
 public interface ExpenseRepository
         extends JpaRepository<Expense, String> {
 
-    Optional<Expense> findByExpenseId(
-            String expenseId
+    List<Expense> findByContextAndExpenseStatusOrderByExpenseDateDescCreatedAtDesc(
+            FinancialContext context,
+            ExpenseStatus status
     );
 
-    List<Expense> findByContext_ContextIdOrderByExpenseDateDescCreatedAtDesc(
-            String contextId
-    );
-
+    Optional<Expense> findByExpenseIdAndExpenseStatus(
+            String expenseId,
+            ExpenseStatus expenseStatus);
 }

@@ -37,6 +37,8 @@ public class ExpenseResponse {
 
     private LocalDateTime createdAt;
 
+    private LocalDateTime updatedAt;
+
     private List<ExpenseShareResponse> shares;
 
 }

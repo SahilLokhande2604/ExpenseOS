@@ -4,6 +4,9 @@ import com.expenseos.entity.AppUser;
 import com.expenseos.entity.Expense;
 import com.expenseos.entity.ExpenseShare;
 import com.expenseos.entity.LedgerEntry;
+import com.expenseos.enums.LedgerEntryStatus;
+import com.expenseos.enums.LedgerEntryType;
+import com.expenseos.enums.ReferenceType;
 import com.expenseos.mapper.LedgerEntryMapper;
 import com.expenseos.repository.LedgerEntryRepository;
 import com.expenseos.service.LedgerService;
@@ -50,8 +53,85 @@ public class LedgerServiceImpl
             );
         }
 
+        return ledgerEntries;
+    }
+
+    @Override
+    public List<LedgerEntry> saveLedgerEntries(
+            List<LedgerEntry> ledgerEntries) {
+
+        if (ledgerEntries == null || ledgerEntries.isEmpty()) {
+            return List.of();
+        }
+
         return ledgerEntryRepository.saveAll(
                 ledgerEntries
         );
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LedgerEntry> getOriginalExpenseLedgerEntries(
+            String expenseId) {
+
+        return ledgerEntryRepository
+                .findByReferenceTypeAndReferenceIdAndEntryTypeAndEntryStatusOrderByCreatedAtAsc(
+                        ReferenceType.EXPENSE,
+                        expenseId,
+                        LedgerEntryType.ORIGINAL,
+                        LedgerEntryStatus.ACTIVE
+                );
+    }
+
+    @Override
+    public List<LedgerEntry> createReverseEntries(
+            List<LedgerEntry> originalEntries) {
+
+        List<LedgerEntry> reverseEntries = new ArrayList<>();
+
+        for (LedgerEntry original : originalEntries) {
+
+            reverseEntries.add(
+                    ledgerEntryMapper.toReverseLedgerEntry(
+                            original
+                    )
+            );
+        }
+
+        return reverseEntries;
+    }
+
+    @Override
+    public List<LedgerEntry> reverseExpenseLedgerEntries(
+            String expenseId) {
+
+        List<LedgerEntry> originalEntries =
+                getOriginalExpenseLedgerEntries(
+                        expenseId
+                );
+
+        if (originalEntries.isEmpty()) {
+            return List.of();
+        }
+
+        originalEntries.forEach(entry ->
+                entry.setEntryStatus(
+                        LedgerEntryStatus.REVERSED
+                )
+        );
+
+        ledgerEntryRepository.saveAll(
+                originalEntries
+        );
+
+        List<LedgerEntry> reverseEntries =
+                createReverseEntries(
+                        originalEntries
+                );
+
+        return saveLedgerEntries(
+                reverseEntries
+        );
+    }
+
 }

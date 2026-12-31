@@ -2,10 +2,8 @@ package com.expenseos.mapper.impl;
 
 import com.expenseos.dto.request.expense.ExpenseShareRequest;
 import com.expenseos.dto.response.expense.ExpenseShareResponse;
-import com.expenseos.entity.AppUser;
-import com.expenseos.entity.ContextMember;
-import com.expenseos.entity.Expense;
-import com.expenseos.entity.ExpenseShare;
+import com.expenseos.entity.*;
+import com.expenseos.enums.ExpenseShareStatus;
 import com.expenseos.mapper.ExpenseShareMapper;
 import org.springframework.stereotype.Component;
 
@@ -19,11 +17,20 @@ public class ExpenseShareMapperImpl
             AppUser participant,
             ExpenseShareRequest request) {
 
-        ExpenseShare share = new ExpenseShare();
+        ExpenseShareId id =
+                ExpenseShareId.builder()
+                        .expenseId(expense.getExpenseId())
+                        .userId(participant.getUserId())
+                        .build();
 
-        share.setExpense(expense);
-        share.setUser(participant);
-        share.setOwedAmount(request.getOwedAmount());
+        ExpenseShare share =
+                ExpenseShare.builder()
+                        .expenseShareId(id)
+                        .expense(expense)
+                        .user(participant)
+                        .owedAmount(request.getOwedAmount())
+                        .shareStatus(ExpenseShareStatus.ACTIVE)
+                        .build();
 
         return share;
     }

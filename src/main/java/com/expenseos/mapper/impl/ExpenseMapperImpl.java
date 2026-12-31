@@ -3,6 +3,7 @@ package com.expenseos.mapper.impl;
 import com.expenseos.dto.request.expense.CreateExpenseRequest;
 import com.expenseos.dto.response.expense.ExpenseResponse;
 import com.expenseos.entity.*;
+import com.expenseos.enums.ExpenseStatus;
 import com.expenseos.mapper.ExpenseMapper;
 import com.expenseos.mapper.ExpenseShareMapper;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,10 @@ public class ExpenseMapperImpl implements ExpenseMapper {
         expense.setCreatedBy(createdBy);
         expense.setExpenseDate(request.getExpenseDate());
         expense.setCreatedAt(LocalDateTime.now());
+        expense.setUpdatedAt(expense.getUpdatedAt());
+        expense.setExpenseStatus(
+                ExpenseStatus.ACTIVE
+        );
 
         return expense;
     }

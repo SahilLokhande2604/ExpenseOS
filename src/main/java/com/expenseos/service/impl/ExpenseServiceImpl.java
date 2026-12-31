@@ -2,8 +2,11 @@ package com.expenseos.service.impl;
 
 import com.expenseos.dto.request.expense.CreateExpenseRequest;
 import com.expenseos.dto.request.expense.ExpenseShareRequest;
+import com.expenseos.dto.request.expense.UpdateExpenseRequest;
 import com.expenseos.dto.response.expense.ExpenseResponse;
 import com.expenseos.entity.*;
+import com.expenseos.enums.ExpenseShareStatus;
+import com.expenseos.enums.ExpenseStatus;
 import com.expenseos.mapper.ExpenseMapper;
 import com.expenseos.mapper.ExpenseShareMapper;
 import com.expenseos.repository.ExpenseRepository;
@@ -15,9 +18,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +45,8 @@ public class ExpenseServiceImpl implements ExpenseService {
     private final LedgerService ledgerService;
 
     private final NetBalanceService netBalanceService;
+
+    private final ExpenseResolverService expenseResolverService;
 
     @Override
     public ExpenseResponse createExpense(CreateExpenseRequest request) {
@@ -76,12 +83,14 @@ public class ExpenseServiceImpl implements ExpenseService {
                 );
 
         List<LedgerEntry> ledgerEntries =
-                ledgerService.createExpenseLedgerEntries(
-                        expense,
-                        expenseShares
+                ledgerService.saveLedgerEntries(
+                        ledgerService.createExpenseLedgerEntries(
+                                expense,
+                                expenseShares
+                        )
                 );
 
-        netBalanceService.updateBalances(
+        netBalanceService.applyLedgerEntries(
                 ledgerEntries
         );
 
@@ -185,4 +194,321 @@ public class ExpenseServiceImpl implements ExpenseService {
         return expenseShareRepository.saveAll(expenseShares);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public ExpenseResponse getExpense(
+            String expenseId) {
+
+        Expense expense =
+                expenseResolverService.getExpense(
+                        expenseId
+                );
+
+        List<ExpenseShare> shares =
+                expenseShareRepository.findByExpenseAndShareStatus(
+                        expense,
+                        ExpenseShareStatus.ACTIVE
+                );
+
+        Map<String, String> aliasNames =
+                contextMemberService.getAliasNames(
+                        expense.getContext().getContextId()
+                );
+
+        return expenseMapper.toExpenseResponse(
+                expense,
+                shares,
+                aliasNames
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ExpenseResponse> getExpenses(
+            String contextId) {
+
+        FinancialContext context =
+                groupResolverService.getGroup(
+                        contextId
+                );
+
+        AppUser currentUser =
+                getCurrentUser();
+
+        expenseValidator.validateGroupAccess(
+                context,
+                currentUser
+        );
+
+        List<Expense> expenses =
+                expenseRepository
+                        .findByContextAndExpenseStatusOrderByExpenseDateDescCreatedAtDesc(
+                                context,
+                                ExpenseStatus.ACTIVE
+                        );
+
+        if (expenses.isEmpty()) {
+            return List.of();
+        }
+
+        List<ExpenseShare> allShares =
+                expenseShareRepository.findByExpenseInAndShareStatus(
+                        expenses,
+                        ExpenseShareStatus.ACTIVE
+                );
+
+        Map<String, List<ExpenseShare>> expenseShareMap =
+                allShares.stream()
+                        .collect(Collectors.groupingBy(
+                                share -> share.getExpense()
+                                        .getExpenseId()
+                        ));
+
+        Map<String, String> aliasNames =
+                contextMemberService.getAliasNames(
+                        contextId
+                );
+
+        return expenses.stream()
+                .map(expense ->
+                        expenseMapper.toExpenseResponse(
+                                expense,
+                                expenseShareMap.getOrDefault(
+                                        expense.getExpenseId(),
+                                        List.of()
+                                ),
+                                aliasNames
+                        )
+                )
+                .toList();
+    }
+
+    @Override
+    public ExpenseResponse updateExpense(
+            String expenseId,
+            UpdateExpenseRequest request) {
+
+        AppUser currentUser = getCurrentUser();
+
+        Expense expense =
+                expenseResolverService.getActiveExpense(
+                        expenseId
+                );
+
+        FinancialContext context =
+                expense.getContext();
+
+        AppUser payer =
+                getPayer(
+                        request.getPaidByUserId()
+                );
+
+        Category category =
+                getCategory(
+                        request.getCategoryId()
+                );
+
+        expenseValidator.validateUpdate(
+                expense,
+                request,
+                context,
+                currentUser,
+                payer,
+                category
+        );
+
+        /*
+         * Reverse previous ledger impact.
+         */
+        List<LedgerEntry> reversalEntries =
+                ledgerService.reverseExpenseLedgerEntries(
+                        expenseId
+                );
+
+        netBalanceService.applyLedgerEntries(
+                reversalEntries
+        );
+
+        /*
+         * Update expense.
+         */
+        updateExpenseEntity(
+                expense,
+                request,
+                payer,
+                category
+        );
+
+        expenseRepository.save(
+                expense
+        );
+
+        /*
+         * Replace shares.
+         */
+        deactivateExpenseShares(expense);
+
+        List<ExpenseShare> expenseShares =
+                saveExpenseShares(
+                        expense,
+                        request.getShares(),
+                        context.getContextId()
+                );
+
+        /*
+         * Create new ledger entries.
+         */
+        List<LedgerEntry> ledgerEntries =
+                ledgerService.saveLedgerEntries(
+                        ledgerService.createExpenseLedgerEntries(
+                                expense,
+                                expenseShares
+                        )
+                );
+
+        netBalanceService.applyLedgerEntries(
+                ledgerEntries
+        );
+
+        Map<String, String> aliasNames =
+                contextMemberService.getAliasNames(
+                        context.getContextId()
+                );
+
+        return expenseMapper.toExpenseResponse(
+                expense,
+                expenseShares,
+                aliasNames
+        );
+    }
+
+    private Expense getExpenseById(
+            String expenseId) {
+
+        return expenseResolverService
+                .getActiveExpense(
+                        expenseId
+                );
+
+    }
+
+    private void updateExpenseEntity(
+            Expense expense,
+            UpdateExpenseRequest request,
+            AppUser payer,
+            Category category) {
+
+        expense.setTitle(
+                request.getTitle()
+        );
+
+        expense.setDescription(
+                request.getDescription()
+        );
+
+        expense.setTotalAmount(
+                request.getTotalAmount()
+        );
+
+        expense.setExpenseDate(
+                request.getExpenseDate()
+        );
+
+        expense.setPaidBy(
+                payer
+        );
+
+        expense.setCategory(
+                category
+        );
+
+        expense.setUpdatedAt(LocalDateTime.now());
+
+    }
+
+    private void deactivateExpenseShares(
+            Expense expense) {
+
+        List<ExpenseShare> shares =
+                expenseShareRepository.findByExpenseAndShareStatus(
+                        expense,
+                        ExpenseShareStatus.ACTIVE
+                );
+
+        shares.forEach(share ->
+                share.setShareStatus(
+                        ExpenseShareStatus.DELETED
+                ));
+
+        expenseShareRepository.saveAll(shares);
+    }
+
+    @Override
+    @Transactional
+    public void deleteExpense(
+            String expenseId) {
+
+        AppUser currentUser =
+                getCurrentUser();
+
+        Expense expense =
+                expenseResolverService.getActiveExpense(
+                        expenseId
+                );
+
+        expenseValidator.validateDelete(
+                expense,
+                expense.getContext(),
+                currentUser
+        );
+
+        List<LedgerEntry> reversalEntries =
+                ledgerService.reverseExpenseLedgerEntries(
+                        expenseId
+                );
+
+        netBalanceService.applyLedgerEntries(
+                reversalEntries
+        );
+
+        markSharesDeleted(
+                expense
+        );
+
+        markExpenseDeleted(
+                expense
+        );
+    }
+
+    private void markExpenseDeleted(
+            Expense expense) {
+
+        expense.setExpenseStatus(
+                ExpenseStatus.DELETED
+        );
+
+        expense.setUpdatedAt(
+                LocalDateTime.now()
+        );
+
+        expenseRepository.save(expense);
+    }
+
+    private void markSharesDeleted(
+            Expense expense) {
+
+        List<ExpenseShare> shares =
+                expenseShareRepository
+                        .findByExpenseAndShareStatus(
+                                expense,
+                                ExpenseShareStatus.ACTIVE
+                        );
+
+        shares.forEach(share ->
+                share.setShareStatus(
+                        ExpenseShareStatus.DELETED
+                ));
+
+        expenseShareRepository.saveAll(shares);
+    }
 }

@@ -13,4 +13,19 @@ public interface LedgerService {
             List<ExpenseShare> shares
     );
 
+    List<LedgerEntry> saveLedgerEntries(
+            List<LedgerEntry> ledgerEntries
+    );
+
+    List<LedgerEntry> getOriginalExpenseLedgerEntries(
+            String expenseId
+    );
+
+    List<LedgerEntry> createReverseEntries(
+            List<LedgerEntry> originalEntries
+    );
+
+    List<LedgerEntry> reverseExpenseLedgerEntries(
+            String expenseId
+    );
 }
