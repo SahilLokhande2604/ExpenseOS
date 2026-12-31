@@ -3,6 +3,7 @@ package com.expenseos.service.impl;
 import com.expenseos.entity.AppUser;
 import com.expenseos.entity.LedgerEntry;
 import com.expenseos.entity.NetBalance;
+import com.expenseos.exception.ValidationException;
 import com.expenseos.exception.ledger.InvalidLedgerContextException;
 import com.expenseos.repository.NetBalanceRepository;
 import com.expenseos.service.NetBalanceService;
@@ -136,5 +137,23 @@ public class NetBalanceServiceImpl
         if (multipleContexts) {
             throw new InvalidLedgerContextException();
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public NetBalance getNetBalance(
+            String contextId,
+            String userId) {
+
+        return netBalanceRepository
+                .findByContext_ContextIdAndUser_UserId(
+                        contextId,
+                        userId
+                )
+                .orElseThrow(() ->
+                        new ValidationException(
+                                "Net balance not found for user."
+                        )
+                );
     }
 }

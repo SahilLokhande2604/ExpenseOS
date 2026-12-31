@@ -70,4 +70,10 @@ public interface ContextMemberRepository
             MembershipStatus membershipStatus
     );
 
+    boolean existsByContextContextIdAndUserUserIdAndMembershipStatus(
+            String contextId,
+            String userId,
+            MembershipStatus membershipStatus
+    );
+
 }

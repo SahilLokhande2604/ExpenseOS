@@ -2,6 +2,7 @@ package com.expenseos.exception.common;
 
 import com.expenseos.dto.response.ApiResponse;
 import com.expenseos.dto.response.common.ErrorResponse;
+import com.expenseos.exception.ValidationException;
 import com.expenseos.exception.auth.UserAlreadyExistsException;
 import com.expenseos.exception.custom.GroupNotFoundException;
 import com.expenseos.exception.custom.MemberAlreadyExistsException;
@@ -211,6 +212,18 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(response);
+    }
+
+    @ExceptionHandler(ValidationException.class)
+    public ResponseEntity<ApiResponse<Object>> handleValidationException(
+            ValidationException ex) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(ApiResponse.builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .build());
     }
 
 

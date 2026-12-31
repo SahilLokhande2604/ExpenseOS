@@ -3,6 +3,7 @@ package com.expenseos.service;
 import com.expenseos.entity.Expense;
 import com.expenseos.entity.ExpenseShare;
 import com.expenseos.entity.LedgerEntry;
+import com.expenseos.entity.Settlement;
 
 import java.util.List;
 
@@ -27,5 +28,9 @@ public interface LedgerService {
 
     List<LedgerEntry> reverseExpenseLedgerEntries(
             String expenseId
+    );
+
+    List<LedgerEntry> createSettlementLedgerEntries(
+            Settlement settlement
     );
 }

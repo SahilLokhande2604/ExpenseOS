@@ -1,9 +1,6 @@
 package com.expenseos.service.impl;
 
-import com.expenseos.entity.AppUser;
-import com.expenseos.entity.Expense;
-import com.expenseos.entity.ExpenseShare;
-import com.expenseos.entity.LedgerEntry;
+import com.expenseos.entity.*;
 import com.expenseos.enums.LedgerEntryStatus;
 import com.expenseos.enums.LedgerEntryType;
 import com.expenseos.enums.ReferenceType;
@@ -13,6 +10,7 @@ import com.expenseos.service.LedgerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.UUID;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -131,6 +129,17 @@ public class LedgerServiceImpl
 
         return saveLedgerEntries(
                 reverseEntries
+        );
+    }
+
+    @Override
+    public List<LedgerEntry> createSettlementLedgerEntries(
+            Settlement settlement) {
+
+        return List.of(
+                ledgerEntryMapper.toSettlementLedgerEntry(
+                        settlement
+                )
         );
     }
 
