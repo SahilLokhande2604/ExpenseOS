@@ -76,4 +76,26 @@ public interface ContextMemberRepository
             MembershipStatus membershipStatus
     );
 
+    // ---------------- Personal Context ----------------
+
+    Optional<ContextMember> findByContextContextIdAndUserUserId(
+            String contextId,
+            String userId
+    );
+
+    boolean existsByContextContextIdAndUserUserId(
+            String contextId,
+            String userId
+    );
+
+    Optional<ContextMember> findByUserUserIdAndContextContextType(
+            String userId,
+            com.expenseos.enums.ContextType contextType
+    );
+
+    long countByContextContextIdAndMembershipStatus(
+            String contextId,
+            MembershipStatus membershipStatus
+    );
+
 }

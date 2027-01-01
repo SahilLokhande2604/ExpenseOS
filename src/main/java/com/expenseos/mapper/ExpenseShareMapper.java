@@ -20,4 +20,9 @@ public interface ExpenseShareMapper {
             String aliasName
     );
 
+    ExpenseShare toExpenseShare(
+            Expense expense,
+            AppUser participant
+    );
+
 }

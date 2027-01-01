@@ -48,4 +48,24 @@ public class ExpenseShareMapperImpl
 
     }
 
+    @Override
+    public ExpenseShare toExpenseShare(
+            Expense expense,
+            AppUser participant
+    ) {
+
+        ExpenseShareId id = ExpenseShareId.builder()
+                .expenseId(expense.getExpenseId())
+                .userId(participant.getUserId())
+                .build();
+
+        return ExpenseShare.builder()
+                .expenseShareId(id)
+                .expense(expense)
+                .user(participant)
+                .owedAmount(expense.getTotalAmount())
+                .shareStatus(ExpenseShareStatus.ACTIVE)
+                .build();
+    }
+
 }

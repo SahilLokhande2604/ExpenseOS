@@ -1,6 +1,8 @@
 package com.expenseos.mapper.impl;
 
 import com.expenseos.dto.request.expense.CreateExpenseRequest;
+import com.expenseos.dto.request.personalexpense.CreatePersonalExpenseRequest;
+import com.expenseos.dto.request.personalexpense.UpdatePersonalExpenseRequest;
 import com.expenseos.dto.response.expense.ExpenseResponse;
 import com.expenseos.entity.*;
 import com.expenseos.enums.ExpenseStatus;
@@ -40,7 +42,7 @@ public class ExpenseMapperImpl implements ExpenseMapper {
         expense.setCreatedBy(createdBy);
         expense.setExpenseDate(request.getExpenseDate());
         expense.setCreatedAt(LocalDateTime.now());
-        expense.setUpdatedAt(expense.getUpdatedAt());
+        expense.setUpdatedAt(LocalDateTime.now());
         expense.setExpenseStatus(
                 ExpenseStatus.ACTIVE
         );
@@ -127,5 +129,48 @@ public class ExpenseMapperImpl implements ExpenseMapper {
             Map<String, String> aliasNames) {
 
         return aliasNames.get(userId);
+    }
+
+    @Override
+    public Expense toExpense(
+            CreatePersonalExpenseRequest request,
+            FinancialContext context,
+            AppUser paidBy,
+            AppUser createdBy,
+            Category category
+    ) {
+
+        return Expense.builder()
+                .expenseId(UUID.randomUUID().toString())
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .totalAmount(request.getAmount())
+                .expenseDate(request.getExpenseDate())
+                .context(context)
+                .paidBy(paidBy)
+                .createdBy(createdBy)
+                .category(category)
+                .expenseStatus(ExpenseStatus.ACTIVE)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+    }
+
+    @Override
+    public void updateExpense(
+            Expense expense,
+            UpdatePersonalExpenseRequest request,
+            AppUser payer,
+            Category category
+    ) {
+
+        expense.setTitle(request.getTitle());
+        expense.setDescription(request.getDescription());
+        expense.setTotalAmount(request.getAmount());
+        expense.setExpenseDate(request.getExpenseDate());
+        expense.setPaidBy(payer);
+        expense.setCategory(category);
+        expense.setUpdatedAt(LocalDateTime.now());
+
     }
 }
