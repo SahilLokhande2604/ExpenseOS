@@ -24,4 +24,11 @@ public interface ExpenseShareRepository
 
     List<ExpenseShare> findByExpense(
             Expense expense);
+
+    List<ExpenseShare> findAllByExpenseAndShareStatus(
+            Expense expense,
+            ExpenseShareStatus shareStatus
+    );
+
+    void deleteAllByExpense(Expense expense);
 }

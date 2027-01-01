@@ -19,4 +19,10 @@ public interface ExpenseRepository
     Optional<Expense> findByExpenseIdAndExpenseStatus(
             String expenseId,
             ExpenseStatus expenseStatus);
+
+    List<Expense> findAllByContextContextIdAndExpenseStatusOrderByExpenseDateDescCreatedAtDesc(
+            String contextId,
+            ExpenseStatus expenseStatus
+    );
+
 }

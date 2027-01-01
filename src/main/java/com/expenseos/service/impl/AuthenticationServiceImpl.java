@@ -13,6 +13,7 @@ import com.expenseos.mapper.UserMapper;
 import com.expenseos.repository.AppUserRepository;
 import com.expenseos.security.CustomUserDetails;
 import com.expenseos.service.AuthenticationService;
+import com.expenseos.service.ContextInitializationService;
 import com.expenseos.service.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +43,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final JwtService jwtService;
 
     private final JwtProperties jwtProperties;
+
+    private final ContextInitializationService contextInitializationService;
 
     @Override
     public RegisterResponse register(RegisterRequest request) {
@@ -93,6 +96,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     savedUser.getUserId()
             );
 
+            contextInitializationService.createPersonalContext(savedUser);
+
             return userMapper.toRegisterResponse(savedUser);
         }
 
@@ -123,6 +128,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     "Virtual user completed registration. User Id : {}",
                     savedUser.getUserId()
             );
+
+            contextInitializationService.createPersonalContext(savedUser);
 
             return userMapper.toRegisterResponse(savedUser);
         }
