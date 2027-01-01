@@ -2,8 +2,10 @@ package com.expenseos.exception.common;
 
 import com.expenseos.dto.response.ApiResponse;
 import com.expenseos.dto.response.common.ErrorResponse;
+import com.expenseos.exception.BadRequestException;
 import com.expenseos.exception.ValidationException;
 import com.expenseos.exception.auth.UserAlreadyExistsException;
+import com.expenseos.exception.budget.BudgetNotFoundException;
 import com.expenseos.exception.custom.GroupNotFoundException;
 import com.expenseos.exception.custom.MemberAlreadyExistsException;
 import com.expenseos.exception.custom.UserNotFoundException;
@@ -226,5 +228,30 @@ public class GlobalExceptionHandler {
                         .build());
     }
 
+    @ExceptionHandler(BudgetNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBudgetNotFoundException(
+            BudgetNotFoundException exception) {
 
+        ApiResponse<Void> response = ApiResponse.<Void>builder()
+                .success(false)
+                .message(exception.getMessage())
+                .data(null)
+                .build();
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBadRequestException(
+            BadRequestException exception) {
+
+        ApiResponse<Void> response = ApiResponse.<Void>builder()
+                .success(false)
+                .message(exception.getMessage())
+                .data(null)
+                .build();
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
 }

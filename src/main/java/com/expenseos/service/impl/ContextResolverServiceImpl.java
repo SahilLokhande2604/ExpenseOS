@@ -1,7 +1,11 @@
 package com.expenseos.service.impl;
 
+import com.expenseos.entity.AppUser;
 import com.expenseos.entity.FinancialContext;
+import com.expenseos.enums.ContextStatus;
+import com.expenseos.enums.ContextType;
 import com.expenseos.exception.ResourceNotFoundException;
+import com.expenseos.exception.context.ContextNotFoundException;
 import com.expenseos.repository.FinancialContextRepository;
 import com.expenseos.service.ContextResolverService;
 import lombok.RequiredArgsConstructor;
@@ -21,5 +25,22 @@ public class ContextResolverServiceImpl implements ContextResolverService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Financial Context contextId" + contextId + " not found."));
+    }
+
+    @Override
+    public FinancialContext getPersonalContext(
+            AppUser user
+    ) {
+
+        return financialContextRepository
+                .findByCreatedBy_UserIdAndContextTypeAndContextStatus(user.getUserId(),
+                    ContextType.PERSONAL,
+                    ContextStatus.ACTIVE
+                )
+                .orElseThrow(() ->
+                        new ContextNotFoundException(
+                                "Personal context not found."
+                        )
+                );
     }
 }
