@@ -1,5 +1,6 @@
 package com.expenseos.repository;
 
+import com.expenseos.entity.AppUser;
 import com.expenseos.entity.FinancialContext;
 import com.expenseos.enums.ContextStatus;
 import com.expenseos.enums.ContextType;
@@ -24,5 +25,11 @@ public interface FinancialContextRepository extends JpaRepository<FinancialConte
             ContextType contextType,
             ContextStatus contextStatus
     );
+
+//    Optional<FinancialContext> findByOwnerAndContextTypeAndContextStatus(
+//            AppUser owner,
+//            ContextType contextType,
+//            ContextStatus contextStatus
+//    );
 
 }
