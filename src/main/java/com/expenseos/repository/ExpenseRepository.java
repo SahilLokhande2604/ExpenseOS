@@ -30,17 +30,15 @@ public interface ExpenseRepository
             ExpenseStatus expenseStatus
     );
 
-
     @Query("""
 SELECT COALESCE(SUM(e.totalAmount), 0)
 FROM Expense e
-WHERE e.context = :context
+WHERE e.paidBy.userId = :userId
 AND e.expenseStatus = :status
-AND e.expenseDate >= :startDate
-AND e.expenseDate <= :endDate
+AND e.expenseDate BETWEEN :startDate AND :endDate
 """)
-    BigDecimal getTotalExpenseAmount(
-            @Param("context") FinancialContext context,
+    BigDecimal getTotalExpenseAmountByPaidUser(
+            @Param("userId") String userId,
             @Param("status") ExpenseStatus status,
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate
