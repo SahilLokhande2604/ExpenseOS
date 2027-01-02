@@ -14,6 +14,8 @@ import com.expenseos.enums.ExpenseStatus;
 import com.expenseos.mapper.BudgetMapper;
 import com.expenseos.repository.BudgetRepository;
 import com.expenseos.repository.ExpenseRepository;
+import com.expenseos.repository.ExpenseShareRepository;
+import com.expenseos.repository.NetBalanceRepository;
 import com.expenseos.security.SecurityUtils;
 import com.expenseos.service.*;
 import com.expenseos.validation.validator.BudgetValidator;
@@ -44,15 +46,16 @@ public class BudgetServiceImpl
 
     private final UserResolverService userResolverService;
 
-    private final ContextResolverService contextResolverService;
-
     private final ExpenseRepository expenseRepository;
 
+    private final ExpenseShareRepository expenseShareRepository;
+
+
     private static final BigDecimal WARNING_THRESHOLD =
-            BigDecimal.valueOf(50);
+            BigDecimal.valueOf(70);
 
     private static final BigDecimal CRITICAL_THRESHOLD =
-            BigDecimal.valueOf(80);
+            BigDecimal.valueOf(85);
 
     private static final BigDecimal EXCEEDED_THRESHOLD =
             BigDecimal.valueOf(100);
@@ -201,14 +204,33 @@ public class BudgetServiceImpl
                 LocalDateTime.now()
         );
 
-        FinancialContext personalContext =
-                contextResolverService.getPersonalContext(
-                        currentUser
+        BigDecimal cashOutflow =
+                expenseRepository.getTotalExpenseAmountByPaidUser(
+                        currentUser.getUserId(),
+                        ExpenseStatus.ACTIVE,
+                        budget.getStartDate(),
+                        budget.getEndDate()
                 );
 
-        BigDecimal totalSpent =
-                expenseRepository.getTotalExpenseAmount(
-                        personalContext,
+        BigDecimal actualSpend =
+                expenseShareRepository.getActualSpend(
+                        currentUser.getUserId(),
+                        ExpenseStatus.ACTIVE,
+                        budget.getStartDate(),
+                        budget.getEndDate()
+                );
+
+        BigDecimal budgetReceivable =
+                expenseShareRepository.getBudgetReceivable(
+                        currentUser.getUserId(),
+                        ExpenseStatus.ACTIVE,
+                        budget.getStartDate(),
+                        budget.getEndDate()
+                );
+
+        BigDecimal budgetPayable =
+                expenseShareRepository.getBudgetPayable(
+                        currentUser.getUserId(),
                         ExpenseStatus.ACTIVE,
                         budget.getStartDate(),
                         budget.getEndDate()
@@ -216,36 +238,65 @@ public class BudgetServiceImpl
 
         return buildBudgetSummary(
                 budget,
-                totalSpent
+                cashOutflow,
+                actualSpend,
+                budgetReceivable,
+                budgetPayable
         );
     }
 
     private BudgetSummaryResponse buildBudgetSummary(
             Budget budget,
-            BigDecimal totalSpent
+            BigDecimal cashOutflow,
+            BigDecimal actualSpend,
+            BigDecimal budgetReceivable,
+            BigDecimal budgetPayable
     ) {
+
+        cashOutflow = cashOutflow == null
+                ? BigDecimal.ZERO
+                : cashOutflow;
+
+        actualSpend = actualSpend == null
+                ? BigDecimal.ZERO
+                : actualSpend;
+
+        budgetReceivable = budgetReceivable == null
+                ? BigDecimal.ZERO
+                : budgetReceivable;
+
+        budgetPayable = budgetPayable == null
+                ? BigDecimal.ZERO
+                : budgetPayable;
 
         BigDecimal budgetAmount = budget.getBudgetAmount();
 
         BigDecimal remainingBudget =
-                budgetAmount.subtract(totalSpent);
+                budgetAmount.subtract(actualSpend);
 
         BigDecimal utilization =
                 calculateUtilization(
                         budgetAmount,
-                        totalSpent
+                        actualSpend
                 );
 
-        LocalDate startDate = budget.getStartDate().toLocalDate();
-        LocalDate endDate = budget.getEndDate().toLocalDate();
+        LocalDate startDate =
+                budget.getStartDate().toLocalDate();
 
-        int totalDays = (int) ChronoUnit.DAYS.between(startDate, endDate) + 1;
+        LocalDate endDate =
+                budget.getEndDate().toLocalDate();
 
+        int totalDays =
+                (int) ChronoUnit.DAYS.between(
+                        startDate,
+                        endDate
+                ) + 1;
 
-        int elapsedDays = calculateElapsedDays(
-                budget.getStartDate(),
-                budget.getEndDate()
-        );
+        int elapsedDays =
+                calculateElapsedDays(
+                        budget.getStartDate(),
+                        budget.getEndDate()
+                );
 
         int remainingDays =
                 Math.max(
@@ -266,8 +317,18 @@ public class BudgetServiceImpl
                 .budgetAmount(
                         budgetAmount
                 )
-                .totalSpent(
-                        totalSpent
+                .cashOutflow(
+                        cashOutflow
+                )
+                .actualSpend(
+                        actualSpend
+                )
+                .budgetReceivable(
+                        budgetReceivable
+                )
+
+                .budgetPayable(
+                        budgetPayable
                 )
                 .remainingBudget(
                         remainingBudget
